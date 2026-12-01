@@ -1102,6 +1102,12 @@ useEffect(() => {
     /* sin almacenamiento */
   }
   if (pase) setCodigoDescuento((actual) => actual || pase);
+  const alPasar = (evento: Event) => {
+    const codigo = String((evento as CustomEvent<string>).detail || "");
+    if (codigo) setCodigoDescuento((actual) => actual || codigo);
+  };
+  window.addEventListener("kint-pausa-codigo", alPasar);
+  return () => window.removeEventListener("kint-pausa-codigo", alPasar);
 }, []);
 
 /* Código especial: al escribirlo se consulta (con una pausa) y se aplican sus colores. */

@@ -112,7 +112,7 @@ export default function AvisoKint({
    * (ej. el campo del código que deja pasar) y los botones.
    */
   const claseBotonGrande =
-    "flex h-12 flex-1 items-center justify-center rounded-xl px-5 text-sm font-semibold transition active:scale-[0.99]";
+    "flex h-12 w-full shrink-0 items-center justify-center rounded-xl px-5 text-sm font-semibold transition active:scale-[0.99] sm:w-auto sm:flex-1";
   return (
     <div className="fixed inset-0 z-[9999] flex items-start justify-center overflow-y-auto bg-[var(--page-bg)]/85 px-4 py-8 backdrop-blur-md sm:items-center">
       <section

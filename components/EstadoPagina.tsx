@@ -86,6 +86,8 @@ function CodigoPausa({ onPase }: { onPase: (codigo: string) => void }) {
       } catch {
         /* sin almacenamiento: vale solo hasta recargar */
       }
+      // Cotizar ya está abierta detrás del cartel: le avisa para que ponga el código.
+      window.dispatchEvent(new CustomEvent("kint-pausa-codigo", { detail: limpio }));
       onPase(limpio);
     } catch (motivo) {
       setError(motivo instanceof Error ? motivo.message : "No se pudo revisar el código.");
