@@ -1093,6 +1093,17 @@ useEffect(() => {
   if (colorUnico && (color.length !== 1 || color[0] !== colorUnico)) setColor([colorUnico]);
 }, [colorUnico, color]);
 
+/* Entró con el código que pasa la pausa (components/EstadoPagina): viene puesto. */
+useEffect(() => {
+  let pase = "";
+  try {
+    pase = sessionStorage.getItem("kint_pausa_codigo") || "";
+  } catch {
+    /* sin almacenamiento */
+  }
+  if (pase) setCodigoDescuento((actual) => actual || pase);
+}, []);
+
 /* Código especial: al escribirlo se consulta (con una pausa) y se aplican sus colores. */
 const codigoParaConsultar =
   codigoDescuento

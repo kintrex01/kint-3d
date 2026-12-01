@@ -64,7 +64,9 @@ import { CLAVES_TOP_KINT, ConfigTopKint, PredeterminadosCotizar } from "@/compon
 
 const DESCRIPCIONES: Record<string, string> = {
   aceptar_pedidos: "Si está apagado, /cotizar no recibe pedidos nuevos",
-  estado_pagina: "Si está apagado, /cotizar muestra «Cotizaciones pausadas»",
+  estado_pagina: "Si está apagado, /cotizar muestra «Pausamos los pedidos» (el mensaje es su nota)",
+  pausa_codigos: "Con la página pausada, estos códigos igual pueden cotizar (ej. BETOLAZA; varios separados por coma)",
+  pausa_reabrir_sola: "Prendido: el día y la hora de «Fecha reapertura» (ej. 2026-12-03 11:59) se vuelve a abrir cotizar y la tienda",
   mostrar_aviso_emergente:
     "Muestra un aviso emergente en toda la web con el mensaje",
   fecha_reapertura:
