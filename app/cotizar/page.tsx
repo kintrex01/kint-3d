@@ -1163,6 +1163,26 @@ useEffect(() => {
 }, [codigoParaConsultar]);
 
 const especialActivo = codigoEspecial?.disponible ? codigoEspecial : null;
+
+/*
+ * Los colores fijos del código (ej. el púrpura de un curso) tienen que estar
+ * siempre elegidos. Si el código llegó antes que los colores (desde el cartel
+ * de pausa), se ponen apenas cargan: no se pueden tocar a mano.
+ */
+useEffect(() => {
+  const bloqueados = especialActivo?.bloqueados || [];
+  if (!bloqueados.length) return;
+  const igual = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const fijos = filamentosConfigurados
+    .filter((item) => item.habilitado && bloqueados.some((c) => igual(c, item.nombre)))
+    .map((item) => item.nombre);
+  if (!fijos.length || fijos.every((nombre) => color.includes(nombre))) return;
+  setColor((actual) => {
+    const otros = actual.filter((nombre) => !fijos.includes(nombre));
+    return especialActivo?.unSoloColor ? fijos.slice(0, 1) : [...fijos, ...otros];
+  });
+}, [especialActivo, filamentosConfigurados, color]);
+
 /* Fijo del código especial: viene puesto y no se puede sacar. */
 const colorFijo = (nombre: string) =>
   Boolean(especialActivo?.bloqueados?.some((c) => c.toLowerCase() === nombre.toLowerCase()));
