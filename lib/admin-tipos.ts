@@ -746,6 +746,10 @@ export type AccionesAdmin = {
     pedido: { q: string };
     respuesta: { clientes: ClienteAdmin[] };
   };
+  admin_cliente_telefono: {
+    pedido: { email?: string; pedido?: string; telefono: string };
+    respuesta: { telefono: string; pedido?: PedidoDetalle; aviso: string };
+  };
   admin_cliente_estado: {
     pedido: { email: string; bloqueado: boolean };
     respuesta: { cliente: ClienteAdmin };
@@ -964,6 +968,7 @@ export const ACCIONES_ADMIN = [
   "admin_reparto_guardar",
   "admin_dinero_favor_ver",
   "admin_cobros_extra_ver",
+  "admin_cliente_telefono",
   "admin_cobro_extra_crear",
   "admin_cobro_extra_estado",
   "admin_cobro_extra_reenviar",

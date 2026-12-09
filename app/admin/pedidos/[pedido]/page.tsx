@@ -91,6 +91,7 @@ import {
 import { ExtrasPedidoAdmin } from "@/components/admin/pedidos/ExtrasPedidoAdmin";
 import { CobrosExtraAdmin } from "@/components/admin/pedidos/CobrosExtraAdmin";
 import { YaPagoAdmin } from "@/components/admin/pedidos/YaPagoAdmin";
+import { EditarCelular } from "@/components/admin/pedidos/EditarCelular";
 
 type Confirmacion = {
   titulo: string;
@@ -798,6 +799,8 @@ export default function DetallePedidoAdmin({
                 {pedido.email}
               </a>
             )}
+            {/* Celular: se puede cambiar (pedido y cuenta) */}
+            <EditarCelular pedido={pedido} onActualizado={(actualizado) => setDatos({ pedido: actualizado })} />
           </div>
           {pago && pago.precioFinal > 0 && (
             <div className="shrink-0 text-right">
