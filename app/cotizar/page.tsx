@@ -201,6 +201,14 @@ const [telefono, setTelefono] = useState("");
   useState(false);
   const [archivos, setArchivos] = useState<File[]>([]);
   const [archivoPesadoWhatsapp, setArchivoPesadoWhatsapp] = useState(false);
+  // Modelo de internet (link) en vez de archivo propio: la página pasa a «modelos en línea»
+  // (sin escala ni armado; pide el link y de qué tamaño lo quiere).
+  const [origen, setOrigen] = useState<"archivo" | "link">("archivo");
+  const [linkModelo, setLinkModelo] = useState("");
+  const [tamanoModo, setTamanoModo] = useState<"original" | "medida">("medida");
+  const [tamanoCm, setTamanoCm] = useState("");
+  const [tamanoDesde, setTamanoDesde] = useState("");
+  const [tamanoHasta, setTamanoHasta] = useState("");
   // Volumen y medidas de los STL elegidos, para el precio estimado.
   const [medidasArchivos, setMedidasArchivos] = useState<{ mm3: number; mm2: number; medidas: number[] }[] | null>(null);
   const [midiendoArchivos, setMidiendoArchivos] = useState(false);
@@ -1001,7 +1009,23 @@ useEffect(() => {
   });
 }, [configuracion]);
 
+const esLink = origen === "link";
+const linkValido = /^https?:\/\/[^\s/]+\.[^\s]{2,}/i.test(linkModelo.trim());
+const tamanoCompleto =
+  tamanoModo === "original" ||
+  (Number(tamanoCm.replace(",", ".")) > 0 && Boolean(tamanoDesde.trim()) && Boolean(tamanoHasta.trim()));
+// Lo que le llega al dueño en los comentarios del pedido.
+const textoModelo = esLink
+  ? [
+      `Modelo de internet: ${linkModelo.trim()}`,
+      tamanoModo === "original"
+        ? "Tamaño: el original del modelo"
+        : `Tamaño: ${tamanoCm.replace(",", ".")} cm, medido de ${tamanoDesde.trim()} a ${tamanoHasta.trim()}`,
+    ].join("\n")
+  : "";
+
 const escalaCompleta =
+  esLink ||
   Boolean(escala) &&
   (
     escala !== "Otra escala" ||
@@ -1009,6 +1033,7 @@ const escalaCompleta =
   );
 
 const armadoCompleto =
+  esLink ||
   !armadoHabilitado ||
   Boolean(armado);
 
@@ -1055,7 +1080,7 @@ function predeterminados() {
   const armadoElegido = leer("cotizar_armado");
   const boquillaElegida = leer("cotizar_boquilla");
   return {
-    escala: /^1:\d+$|^No es necesario$/.test(escalaElegida) ? escalaElegida : "",
+    escala: /^1:\d+$|^No es necesario$|^Ya está a escala$/.test(escalaElegida) ? escalaElegida : "",
     color: coloresDisponibles.some((item) => item.nombre === colorElegido) ? [colorElegido] : [],
     armado: !armadoHabilitado
       ? "No requiero este servicio"
@@ -1365,18 +1390,17 @@ const camposPendientes = [
     aliasDisponible === true &&
     !verificandoAlias,
 },
-{
-  nombre: "Escala de la maqueta",
-    completo: escalaCompleta,
-  },
+...(esLink
+  ? [
+      { nombre: "Link del modelo", completo: linkValido },
+      { nombre: "Tamaño del modelo", completo: tamanoCompleto },
+    ]
+  : [{ nombre: "Escala de la maqueta", completo: escalaCompleta }]),
   {
     nombre: "Color de impresión",
     completo: color.length > 0,
   },
-  {
-    nombre: "Armado de piezas",
-    completo: armadoCompleto,
-  },
+  ...(esLink ? [] : [{ nombre: "Armado de piezas", completo: armadoCompleto }]),
 
   {
     nombre: "Boquilla",
@@ -1384,7 +1408,7 @@ const camposPendientes = [
   },
   {
     nombre: "Requisitos del modelo",
-    completo: cumpleRequisitos,
+    completo: esLink || cumpleRequisitos,
   },
   {
     nombre: "Autorización de imágenes",
@@ -1499,8 +1523,9 @@ useEffect(() => {
   if (clienteExiste !== null) marcarPaso("correo");
 }, [clienteExiste]);
 useEffect(() => {
-  if (archivos.length > 0 || archivoPesadoWhatsapp) marcarPaso("archivo");
-}, [archivos.length, archivoPesadoWhatsapp]);
+  if (archivos.length > 0 || archivoPesadoWhatsapp || (esLink && linkValido)) marcarPaso("archivo");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [archivos.length, archivoPesadoWhatsapp, esLink, linkValido]);
 useEffect(() => {
   if (todoListo) marcarPaso("completo");
 }, [todoListo]);
@@ -1640,8 +1665,18 @@ if (pedidosDeshabilitados) {
   return;
 }
 
-if (!cumpleRequisitos) {
+if (!esLink && !cumpleRequisitos) {
   alert("Marcá que tu modelo cumple los requisitos.");
+  return;
+}
+
+if (esLink && !linkValido) {
+  alert("Pegá el link completo del modelo (empieza con https://).");
+  return;
+}
+
+if (esLink && !tamanoCompleto) {
+  alert("Decinos de qué tamaño lo querés: los centímetros y de dónde a dónde se miden (o elegí el tamaño original).");
   return;
 }
 
@@ -1764,7 +1799,9 @@ if (
 
   try {
     const escalaFinal =
-  escala === "Otra escala"
+  esLink
+    ? "No es necesario"
+    : escala === "Otra escala"
     ? `1:${escalaPersonalizada}`
     : escala;
 
@@ -1842,7 +1879,7 @@ if (aEnviar.length > 0) {
         colorVisible: color
           .map((nombre) => filamentosConfigurados.find((item) => item.nombre === nombre)?.etiqueta || nombre)
           .join(", "),
-        armado: armadoHabilitado
+        armado: !esLink && armadoHabilitado
   ? armado
   : "No requiero este servicio",
 
@@ -1850,7 +1887,9 @@ alisado: alisadoHabilitado
   ? alisado
   : "No requiero este servicio",
         boquilla,
-        comentarios,
+        // Modelo de internet: el link y el tamaño van arriba de los comentarios.
+        comentarios: esLink ? [textoModelo, comentarios.trim()].filter(Boolean).join("\n\n") : comentarios,
+        linkModelo: esLink ? linkModelo.trim() : "",
         codigoDescuento,
         extras,
         pedidoPrioritario,
@@ -2165,12 +2204,135 @@ return (
 
 
 {/* Ejemplos reales arriba de todo: la gente copia lo que ve que funciona. */}
-<EjemplosBienArmados conArmado={/^s[ií]/i.test(armado)} />
+{!esLink && <EjemplosBienArmados conArmado={/^s[ií]/i.test(armado)} />}
 
 <h2 className="mb-5 flex items-center gap-3 text-xl font-black text-[var(--text-main)]">
   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-600 text-sm text-white">1</span>
-  Tu archivo
+  {esLink ? "Tu modelo de internet" : "Tu archivo"}
 </h2>
+
+{/* Archivo propio (maquetas) o link a un modelo de internet (figuras, repuestos…) */}
+<div role="tablist" aria-label="Qué querés imprimir" className="mb-6 grid grid-cols-2 gap-1.5 rounded-2xl border border-[var(--border-color)] bg-[var(--kint-input-bg)] p-1.5">
+  {([
+    { valor: "archivo", titulo: "Archivo", detalle: "Tu STL o SKP (maquetas)" },
+    { valor: "link", titulo: "Link", detalle: "Un modelo de internet" },
+  ] as const).map((opcion) => {
+    const activa = origen === opcion.valor;
+    return (
+      <button
+        key={opcion.valor}
+        type="button"
+        role="tab"
+        aria-selected={activa}
+        onClick={() => setOrigen(opcion.valor)}
+        className={`rounded-xl px-3 py-3 text-left transition ${
+          activa ? "bg-red-600 text-white shadow-sm" : "text-[var(--text-main)] hover:bg-[var(--border-color)]/40"
+        }`}
+      >
+        <span className="block text-sm font-black">{opcion.titulo}</span>
+        <span className={`block text-xs ${activa ? "text-white/85" : "text-[var(--text-muted)]"}`}>{opcion.detalle}</span>
+      </button>
+    );
+  })}
+</div>
+
+{esLink && (
+  <div className="mb-6 space-y-6">
+    <p className="text-sm leading-6 text-[var(--text-muted)]">
+      Figuras, repuestos, regalos o cualquier modelo que encontraste en internet: pegá el link y decinos de qué tamaño lo querés.
+    </p>
+
+    <label className="block">
+      <span className="mb-1 block font-semibold text-[var(--text-main)]">
+        Link del modelo <span className="text-red-600">*</span>
+      </span>
+      <span className="mb-2 block text-xs text-[var(--text-muted)]">De Printables, MakerWorld, Thingiverse, Cults3D o de donde sea.</span>
+      <input
+        type="url"
+        inputMode="url"
+        value={linkModelo}
+        onChange={(e) => setLinkModelo(e.target.value.slice(0, 500))}
+        placeholder="https://www.printables.com/model/…"
+        className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--kint-input-bg)] p-4 text-[var(--text-main)] outline-none transition placeholder:text-[var(--text-muted)] placeholder:opacity-60 focus:border-sky-400 focus:ring-4 focus:ring-sky-400/15 dark:[color-scheme:dark]"
+      />
+      {linkModelo.trim() && !linkValido && (
+        <span className="mt-1.5 block text-xs font-semibold text-red-600">Pegá el link completo (empieza con https://).</span>
+      )}
+    </label>
+
+    <div>
+      <p className="mb-1 font-semibold text-[var(--text-main)]">
+        ¿De qué tamaño lo querés? <span className="text-red-600">*</span>
+      </p>
+      <p className="mb-3 text-xs text-[var(--text-muted)]">Así lo imprimimos a la medida que necesitás.</p>
+      <div className="mb-3 grid grid-cols-2 gap-2">
+        {([
+          { valor: "medida", titulo: "Una medida que elijo" },
+          { valor: "original", titulo: "El tamaño original" },
+        ] as const).map((opcion) => (
+          <button
+            key={opcion.valor}
+            type="button"
+            aria-pressed={tamanoModo === opcion.valor}
+            onClick={() => setTamanoModo(opcion.valor)}
+            className={`rounded-xl border px-3 py-3 text-sm font-bold transition ${
+              tamanoModo === opcion.valor
+                ? "border-red-600 bg-red-600/10 text-[var(--text-main)]"
+                : "border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)]"
+            }`}
+          >
+            {opcion.titulo}
+          </button>
+        ))}
+      </div>
+
+      {tamanoModo === "medida" && (
+        <div className="space-y-3 rounded-2xl border border-[var(--border-color)] p-4">
+          <label className="block">
+            <span className="mb-1 block text-sm font-semibold text-[var(--text-main)]">Medida</span>
+            <span className="flex items-center gap-2">
+              <input
+                type="number"
+                min="0.5"
+                step="0.5"
+                inputMode="decimal"
+                value={tamanoCm}
+                onChange={(e) => setTamanoCm(e.target.value.slice(0, 6))}
+                placeholder="15"
+                className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--kint-input-bg)] p-4 text-[var(--text-main)] outline-none transition placeholder:text-[var(--text-muted)] placeholder:opacity-60 focus:border-sky-400 focus:ring-4 focus:ring-sky-400/15 dark:[color-scheme:dark] max-w-[8rem]"
+              />
+              <span className="text-sm font-semibold text-[var(--text-muted)]">cm</span>
+            </span>
+          </label>
+          <div>
+            <span className="mb-1 block text-sm font-semibold text-[var(--text-main)]">Medido de dónde a dónde</span>
+            <div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-2 sm:grid-cols-[auto_1fr_auto_1fr]">
+              <span className="text-sm text-[var(--text-muted)]">De</span>
+              <input
+                value={tamanoDesde}
+                onChange={(e) => setTamanoDesde(e.target.value.slice(0, 60))}
+                placeholder="la base"
+                aria-label="Desde dónde se mide"
+                className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--kint-input-bg)] p-4 text-[var(--text-main)] outline-none transition placeholder:text-[var(--text-muted)] placeholder:opacity-60 focus:border-sky-400 focus:ring-4 focus:ring-sky-400/15 dark:[color-scheme:dark]"
+              />
+              <span className="text-sm text-[var(--text-muted)]">a</span>
+              <input
+                value={tamanoHasta}
+                onChange={(e) => setTamanoHasta(e.target.value.slice(0, 60))}
+                placeholder="la punta de la cabeza"
+                aria-label="Hasta dónde se mide"
+                className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--kint-input-bg)] p-4 text-[var(--text-main)] outline-none transition placeholder:text-[var(--text-muted)] placeholder:opacity-60 focus:border-sky-400 focus:ring-4 focus:ring-sky-400/15 dark:[color-scheme:dark]"
+              />
+            </div>
+            <p className="mt-2 text-xs text-[var(--text-muted)]">Ej.: 15 cm, de la base a la punta de la cabeza. Así sabemos qué parte mide eso.</p>
+          </div>
+        </div>
+      )}
+    </div>
+  </div>
+)}
+
+{!esLink && (
         <div className="mb-6">
           <p className="mb-2 text-sm text-[var(--text-muted)]">
             STL o SKP, hasta 50 MB. ¿Son varios? Subilos todos acá: van en este mismo pedido.
@@ -2374,11 +2536,13 @@ return (
 
 
         </div>
+)}
 
 <h2 className="mb-5 flex items-center gap-3 text-xl font-black text-[var(--text-main)] mt-10 border-t border-[var(--border-color)] pt-8">
   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-600 text-sm text-white">2</span>
   Cómo lo querés
 </h2>
+{!esLink && (
         <div className="mb-6">
           <label className="mb-2 block font-semibold text-[var(--text-main)]">
             Escala de la maqueta <span className="text-red-600">*</span>
@@ -2403,6 +2567,7 @@ return (
   <option>1:250</option>
   <option>1:500</option>
   <option>1:1000</option>
+  <option>Ya está a escala</option>
   <option>No es necesario</option>
   <option>Otra escala</option>
 </select>
@@ -2437,13 +2602,14 @@ return (
       medidas={medidasArchivos}
       midiendo={midiendoArchivos}
       // "No es necesario" = pieza que no es maqueta: se toma tal cual (1:1).
-      escala={escala === "No es necesario" ? 1 : escalaCalculadora || 0}
+      escala={escala === "No es necesario" || escala === "Ya está a escala" ? 1 : escalaCalculadora || 0}
       recargoUrgente={pedidoUrgenteDisponible ? pedidoUrgenteValor : 0}
       onRango={setRangoEstimado}
     />
   </details>
 )}
         </div>
+)}
 
         <div className="mb-6">
           <label className="mb-2 block font-semibold text-[var(--text-main)]">
@@ -2491,7 +2657,7 @@ return (
 )}
 
 {/* Sin servicio de armado: no se muestra (se manda "No requiero"). */}
-{armadoHabilitado && (
+{armadoHabilitado && !esLink && (
 <div className="mb-6">
   <label className="mb-2 block font-semibold text-[var(--text-main)]">
     Armado de piezas <span className="text-red-600">*</span>
