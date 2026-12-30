@@ -6,6 +6,7 @@ import ResenasInicio from "../components/ResenasInicio";
 import TopKintInicio from "../components/TopKintInicio";
 import EstadisticasInicio from "../components/EstadisticasInicio";
 import FondoKintAnimado from "../components/FondoKintAnimado";
+import EstandarKint, { GarantiasKint } from "../components/EstandarKint";
 import {
   Box,
   ChevronDown,
@@ -171,7 +172,8 @@ const elementoResenas: HTMLElement =
   {/* Impresiones en curso: va una sola vez, debajo de los botones (arriba a la derecha queda el Top Kint). */}
 
   <div className="relative z-20 mx-auto grid min-h-[650px] w-full max-w-[1180px] grid-cols-1 items-start md:grid-cols-[760px_1fr]">
-    <div className="pt-0 origin-top-left md:scale-[1.08]">
+    {/* La escala agranda lo de adentro sin ocupar más lugar: el pb compensa (si no, se monta lo de abajo). */}
+    <div className="pt-0 origin-top-left md:scale-[1.08] md:pb-14">
 
       <h1 className="kint-logo-font text-[74px] uppercase leading-none text-[var(--text-main)]">
   KINT
@@ -307,6 +309,9 @@ const elementoResenas: HTMLElement =
   </Link>
 </div>
 
+{/* Lo que se lleva siempre (el detalle está en «El estándar Kint», más abajo). */}
+<GarantiasKint />
+
 {/* Top Kint en el celular (si está prendido en Configuración): justo abajo de los botones. */}
 <div className="-mx-6 mt-2 xl:hidden">
   <TopKintInicio variante="celular" />
@@ -314,64 +319,6 @@ const elementoResenas: HTMLElement =
 
 
 
-      <section className="kint-services-section">
-  <div className="w-full md:w-[600px]">
-    <div className="kint-services-card px-0 py-0">
-      <div className="grid grid-cols-2 gap-y-8 md:grid-cols-4 md:divide-x divide-[var(--border-color)]">
-        {[
-  [
-    "printer",
-    "Precisión",
-    "Configuramos cada impresión según el tamaño y nivel de detalle de la pieza.",
-  ],
-  [
-    "cube",
-    "Revisión",
-    "Analizamos tu modelo antes de presupuestar y comenzar la impresión.",
-  ],
-  [
-    "layers",
-    "A medida",
-    "Adaptamos escala, orientación y configuración según cada proyecto.",
-  ],
-  [
-    "clock",
-    "Seguimiento",
-    "Consultá el estado de tu pedido durante todo el proceso.",
-  ],
-].map(([icono, titulo, texto]) => (
-          <div key={titulo} className="px-3 text-center md:px-4">
-            <div className="kint-service-icon mx-auto mb-4 flex h-14 w-14 items-center justify-center text-[var(--blue-main)]">
-             {icono === "printer" && (
-  <Layers3 size={50} strokeWidth={1.5} />
-)}
-
-{icono === "cube" && (
-  <Box size={50} strokeWidth={1.5} />
-)}
-
-{icono === "layers" && (
-  <SlidersHorizontal size={50} strokeWidth={1.5} />
-)}
-
-{icono === "clock" && (
-  <TimerReset size={50} strokeWidth={1.5} />
-)}
-</div>
-
-            <h3 className="kint-service-title mb-5">
-              {titulo}
-            </h3>
-
-            <p className="kint-service-text">
-              {texto}
-            </p>
-          </div>
-        ))}
-      </div>
-    </div>
-  </div>
-</section>
 
     </div>
   </div>
@@ -384,7 +331,8 @@ const elementoResenas: HTMLElement =
 
 
 
-      <section className="relative z-20 px-6 pt-40 pb-24 bg-transparent">
+
+      <section className="relative z-20 px-6 pt-16 pb-24 bg-transparent">
         <div className="mx-auto max-w-6xl text-center">
           <p className="mb-4 text-sm font-bold uppercase tracking-[0.45em] text-red-600">
             Cómo trabajamos
@@ -392,7 +340,7 @@ const elementoResenas: HTMLElement =
 
           <div className="mx-auto mb-16 h-[2px] w-12 bg-red-600" />
 
-          <div className="grid gap-12 md:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
             {[
               ["01", "Enviás tu archivo", "Subí tu archivo 3D y contanos tu idea."],
               ["02", "Revisamos tu modelo", "Analizamos el archivo, detectamos posibles problemas y preparamos el presupuesto."],
@@ -407,30 +355,20 @@ const elementoResenas: HTMLElement =
   "Cuando tu pedido está terminado, coordinamos la entrega gratuita en FADU o el envío correspondiente según tu ubicación y horario.",
 ],
             ].map(([numero, titulo, texto]) => (
-              <div key={numero}>
+              <div
+                key={numero}
+                className="rounded-3xl border border-[var(--kint-panel-border)] bg-[var(--kint-panel)]/85 px-5 py-7 text-center shadow-[0_18px_50px_-30px_rgba(29,79,154,0.5)] backdrop-blur-xl"
+              >
                 <p className="mb-3 text-4xl font-black text-red-600">
                   {numero}
                 </p>
                 <div className="mx-auto mb-5 h-[2px] w-10 bg-red-600" />
-                <h3
-  className={`mb-4 text-xs font-black uppercase tracking-[0.3em] ${
-    numero === "01"
-      ? "text-white [text-shadow:0_2px_10px_rgba(0,0,0,0.8)] md:text-[var(--text-main)] md:[text-shadow:none]"
-      : ""
-  }`}
->
-  {titulo}
-</h3>
-
-<p
-  className={`text-sm leading-7 ${
-    numero === "01"
-      ? "text-white/95 [text-shadow:0_2px_10px_rgba(0,0,0,0.8)] md:text-[var(--text-muted)] md:[text-shadow:none]"
-      : "text-[var(--text-muted)]"
-  }`}
->
-  {texto}
-</p>
+                <h3 className="mb-3 text-xs font-black uppercase tracking-[0.28em] text-[var(--text-main)]">
+                  {titulo}
+                </h3>
+                <p className="text-sm leading-6 text-[var(--text-muted)]">
+                  {texto}
+                </p>
               </div>
             ))}
           </div>
@@ -448,6 +386,9 @@ const elementoResenas: HTMLElement =
 
       {/* El fondo animado termina aquí, junto con toda la portada. */}
 </section>
+
+{/* Qué recibe siempre el cliente, con cómo comprobarlo (fondo limpio, fuera del humo). */}
+<EstandarKint />
 
 <div className="relative z-20 border-t border-[var(--border-color)] pt-14">
   <div className="mx-auto w-full max-w-[900px] px-6">

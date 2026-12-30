@@ -142,7 +142,7 @@ export default function TopKintInicio({ variante }: { variante: "lateral" | "cel
 
   return (
     <aside
-      className={`group fixed right-6 top-1/2 z-30 hidden max-h-[80vh] w-[210px] -translate-y-1/2 overflow-y-auto transition-all duration-300 hover:border-[#9b5362]/70 hover:shadow-[0_18px_55px_rgba(125,0,24,0.13)] xl:block ${claseVidrio}`}
+      className={`group absolute right-6 top-24 z-30 hidden max-h-[560px] w-[210px] overflow-y-auto transition-all duration-300 hover:border-[#9b5362]/70 hover:shadow-[0_18px_55px_rgba(125,0,24,0.13)] xl:block ${claseVidrio}`}
     >
       {encabezado}
       {lista}
