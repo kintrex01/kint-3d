@@ -80,8 +80,9 @@ const elementoResenas: HTMLElement =
       posicion.top < window.innerHeight &&
       posicion.bottom > 0;
 
+    // Aparece recién al bajar un poco (arriba no tapa los botones) y se va en las reseñas.
     setMostrarAccesoResenas(
-      !estamosEnResenas
+      window.scrollY > 600 && !estamosEnResenas
     );
   }
 
@@ -167,9 +168,7 @@ const elementoResenas: HTMLElement =
     <FondoKintAnimado />
   </div>
 
-  <div className="absolute right-8 top-24 z-30 hidden xl:block">
-  <EstadisticasInicio />
-</div>
+  {/* Impresiones en curso: va una sola vez, debajo de los botones (arriba a la derecha queda el Top Kint). */}
 
   <div className="relative z-20 mx-auto grid min-h-[650px] w-full max-w-[1180px] grid-cols-1 items-start md:grid-cols-[760px_1fr]">
     <div className="pt-0 origin-top-left md:scale-[1.08]">
@@ -377,7 +376,7 @@ const elementoResenas: HTMLElement =
     </div>
   </div>
 
-  <div className="relative z-20 mb-10 mt-10 flex w-full justify-center px-6 2xl:hidden">
+  <div className="relative z-20 mb-10 mt-10 flex w-full justify-center px-6">
   <EstadisticasInicio />
 </div>
 
